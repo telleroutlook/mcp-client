@@ -15,12 +15,14 @@ A standalone tool for managing MCP (Model Context Protocol) server connections.
 
 | Environment | URL |
 |-------------|-----|
-| Production | https://mcp-client-tool.3we.org |
-| Workers.dev | https://mcp-client-tool.lintao-mailbox.workers.dev (disabled) |
+| Production | https://mcpclienttool.3we.org |
+| Workers.dev | https://mcpclienttool.lintao-mailbox.workers.dev |
 
 ## Setup
 
 This project depends on `agents` and `@cloudflare/agents-ui` packages from the [Cloudflare Agents](https://github.com/cloudflare/agents) monorepo.
+
+> ⚠️ **Important**: This project must be deployed from within the agents monorepo to ensure proper client-side build.
 
 ### Prerequisites
 
@@ -32,30 +34,30 @@ npm install
 npm run build -w agents
 ```
 
-2. Ensure packages are built and linked:
-```bash
-cd packages/agents && npm link
-cd ../agents-ui && npm link
-```
-
-### Install
-
-```bash
-cd mcp-client
-npm install  # Uses file: protocol to link local agents packages
-```
-
 ## Development
 
+For local development, you can work in the standalone directory:
 ```bash
+cd /path/to/mcp-client
+npm install
 npm run dev
 ```
 
 ## Deployment
 
+> ⚠️ **Critical**: Deploy from the agents monorepo for proper client build:
+
 ```bash
+# 1. Copy source files to agents monorepo
+cp -r /path/to/mcp-client/src/* /path/to/agents/examples/mcp-client/src/
+cp /path/to/mcp-client/wrangler.jsonc /path/to/agents/examples/mcp-client/
+
+# 2. Deploy from agents monorepo
+cd /path/to/agents/examples/mcp-client
 npm run deploy
 ```
+
+This is required because the `@cloudflare/vite-plugin` needs the monorepo environment to properly build both the Worker and client assets.
 
 ---
 
