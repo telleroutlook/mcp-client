@@ -1,5 +1,5 @@
 {
-  "name": "mcp-client",
+  "name": "mcp-client-tool",
   "main": "src/server.ts",
   "compatibility_date": "2026-01-28",
   "compatibility_flags": ["nodejs_compat"],
@@ -28,16 +28,5 @@
     "logs": {
       "enabled": true
     }
-  },
-
-  "routes": [
-    {
-      "pattern": "mcp-client.3we.org",
-      "custom_domain": true
-    }
-  ],
-
-  "vars": {
-    "HOST": "mcp-client.3we.org"
   }
 }
