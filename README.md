@@ -194,6 +194,34 @@ curl -vI https://mcp-client-tool.3we.org 2>&1 | grep -E "(SSL|TLS|certificate)"
 
 ---
 
+## Lessons Learned ⚠️
+
+### 1. Worker Name Cannot Contain Hyphens
+- ❌ `mcp-client-tool` - Will cause routing issues
+- ✅ `mcpclienttool` - Use camelCase or lowercase only
+
+Cloudflare Workers custom domain routing has issues with hyphens in worker names. Always use alphanumeric names without special characters.
+
+### 2. Must Deploy from Agents Monorepo
+The `@cloudflare/vite-plugin` requires the monorepo environment to properly build **both**:
+- Worker code (server.ts)
+- Client assets (React frontend)
+
+If you deploy from the standalone directory, only the Worker is built, resulting in **404 errors** because the frontend HTML/JS/CSS is missing.
+
+**Symptom**: Both custom domain and workers.dev return 404
+**Root Cause**: Client assets not being generated
+**Solution**: Copy source to agents monorepo and deploy from there
+
+### 3. 404 Error Checklist
+When encountering 404 errors:
+1. Check if DNS record exists and is proxied
+2. Wait 5-10 minutes for SSL certificate
+3. **Check if client assets were built** (this is the most common issue!)
+4. Verify `wrangler.jsonc` has correct `assets` configuration
+
+---
+
 ## Upgrading from Upstream
 
 This project is based on `agents/examples/mcp-client`. When Cloudflare updates the upstream, follow this process:
