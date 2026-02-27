@@ -13,10 +13,10 @@
     "setup": "npm link agents @cloudflare/agents-ui"
   },
   "dependencies": {
-    "@cloudflare/agents-ui": "*",
+    "@cloudflare/agents-ui": "file:../agents/packages/agents-ui",
     "@cloudflare/kumo": "^1.7.0",
     "@phosphor-icons/react": "^2.1.10",
-    "agents": "*",
+    "agents": "file:../agents/packages/agents",
     "nanoid": "^5.1.6"
   },
   "devDependencies": {
