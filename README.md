@@ -11,6 +11,13 @@ A standalone tool for managing MCP (Model Context Protocol) server connections.
 - Loading states and confirmation dialogs
 - Form validation
 
+## URLs
+
+| Environment | URL |
+|-------------|-----|
+| Production | https://mcp-client-tool.3we.org |
+| Workers.dev | https://mcp-client-tool.lintao-mailbox.workers.dev (disabled) |
+
 ## Setup
 
 This project depends on `agents` and `@cloudflare/agents-ui` packages from the [Cloudflare Agents](https://github.com/cloudflare/agents) monorepo.
@@ -25,7 +32,7 @@ npm install
 npm run build -w agents
 ```
 
-2. Link the packages:
+2. Ensure packages are built and linked:
 ```bash
 cd packages/agents && npm link
 cd ../agents-ui && npm link
@@ -35,8 +42,7 @@ cd ../agents-ui && npm link
 
 ```bash
 cd mcp-client
-npm install
-npm run setup  # Links agents and @cloudflare/agents-ui
+npm install  # Uses file: protocol to link local agents packages
 ```
 
 ## Development
@@ -50,6 +56,141 @@ npm run dev
 ```bash
 npm run deploy
 ```
+
+---
+
+## Debugging Guide
+
+### Check Deployment Status
+
+```bash
+# View recent deployments
+npx wrangler deployments list
+
+# View current version
+npx wrangler versions list
+```
+
+### View Real-time Logs
+
+```bash
+# Tail logs from production
+npx wrangler tail
+
+# Tail with filters
+npx wrangler tail --format=json | jq .
+```
+
+### Check Worker Status
+
+```bash
+# Test if worker is responding
+curl -sI https://mcp-client-tool.3we.org
+
+# Expected: HTTP/2 200
+# If 404: DNS or routing issue
+# If 5xx: Worker error
+```
+
+### DNS Troubleshooting
+
+```bash
+# Check DNS resolution
+dig mcp-client-tool.3we.org
+
+# Expected: A record pointing to Cloudflare IPs
+# If HINFO: DNS record not created yet
+
+# Quick DNS check
+dig mcp-client-tool.3we.org +short
+# Expected: 172.xx.xx.xx (Cloudflare IP)
+```
+
+### Common Issues
+
+#### 1. 404 Error on Custom Domain
+
+**Cause**: DNS record not created or SSL pending
+
+**Solution**:
+1. Go to Cloudflare Dashboard → 3we.org → DNS
+2. Add record if missing:
+   - Type: `CNAME`
+   - Name: `mcp-client-tool`
+   - Target: `mcp-client-tool.lintao-mailbox.workers.dev`
+   - Proxy: ✅ Enabled
+3. Wait 5-10 minutes for SSL certificate
+
+#### 2. Build Fails with Module Not Found
+
+**Cause**: Local agents packages not linked
+
+**Solution**:
+```bash
+# Rebuild agents packages
+cd /path/to/agents
+npm run build -w agents
+
+# Reinstall in mcp-client
+cd /path/to/mcp-client
+rm -rf node_modules package-lock.json
+npm install
+```
+
+#### 3. OAuth Authentication Fails
+
+**Cause**: HOST environment variable not set correctly
+
+**Solution**:
+1. Check wrangler.jsonc has correct HOST:
+```json
+"vars": {
+  "HOST": "mcp-client-tool.3we.org"
+}
+```
+2. Redeploy: `npm run deploy`
+
+#### 4. Toast Notifications Not Showing
+
+**Cause**: CSS animation not loaded
+
+**Solution**:
+1. Check `src/styles.css` includes animation:
+```css
+@keyframes slide-in { ... }
+.animate-slide-in { ... }
+```
+2. Verify import in client.tsx: `import "./styles.css";`
+
+### Debug Commands Quick Reference
+
+```bash
+# Local development with debug output
+npm run dev
+
+# Build and check for errors
+npm run build
+
+# Deploy with verbose output
+npx wrangler deploy --verbose
+
+# Check worker bindings
+npx wrangler deployments view
+
+# View real-time logs
+npx wrangler tail
+
+# Test specific endpoint
+curl -v https://mcp-client-tool.3we.org/agents/my-agent
+
+# Check DNS
+dig mcp-client-tool.3we.org +short
+
+# Check SSL
+curl -vI https://mcp-client-tool.3we.org 2>&1 | grep -E "(SSL|TLS|certificate)"
+```
+
+---
 
 ## Upgrading from Upstream
 
@@ -105,6 +246,8 @@ npm run deploy  # Deploy when ready
 | `src/hooks/useToast.tsx` | Toast state management |
 | `src/styles.css` | Toast animation styles |
 
+---
+
 ## Project Structure
 
 ```
@@ -122,6 +265,38 @@ mcp-client/
 ├── wrangler.jsonc          # Cloudflare Workers configuration
 ├── tsconfig.json           # TypeScript configuration
 └── package.json            # Dependencies and scripts
+```
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    mcp-client-tool                      │
+│                  (Cloudflare Worker)                    │
+├─────────────────────────────────────────────────────────┤
+│                                                         │
+│  ┌─────────────┐    ┌─────────────┐    ┌────────────┐  │
+│  │   React     │    │   Agent     │    │   Durable  │  │
+│  │   Client    │◄──►│   Server    │◄──►│   Object   │  │
+│  │   (UI)      │    │   (Hono)    │    │  (MyAgent) │  │
+│  └─────────────┘    └─────────────┘    └────────────┘  │
+│         │                  │                            │
+│         │                  │                            │
+│         ▼                  ▼                            │
+│  ┌─────────────────────────────────────────────────┐   │
+│  │              MCP Protocol Client                │   │
+│  │        (Connect to external MCP servers)        │   │
+│  └─────────────────────────────────────────────────┘   │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
+                          │
+                          │ MCP Protocol
+                          ▼
+              ┌───────────────────────┐
+              │   External MCP        │
+              │   Servers             │
+              │   (GitHub, Slack...)  │
+              └───────────────────────┘
 ```
 
 ## License
